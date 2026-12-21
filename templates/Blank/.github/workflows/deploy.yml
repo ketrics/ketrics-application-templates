@@ -18,9 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: prod
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -32,7 +32,7 @@ jobs:
       # are what prevent it. The parameter and connection resource kinds need
       # 0.14.0 or newer.
       # 0.15.0 or newer: deploy uploads are encrypted with the tenant's own KMS key.
-      - run: npm install -g @ketrics/ketrics-cli@^0.15
+      - run: npm install -g @ketrics/ketrics-cli@^0.19
       - run: ketrics --version
 
       # Generate .env file (only KETRICS_TOKEN is a secret)
