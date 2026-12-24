@@ -143,7 +143,7 @@ details. To update it later, run the same command again and commit the diff.
   or `.claude/` do not deploy.
 - **No token.** Ketrics accepts the identity GitHub signs for the run, because this repository,
   branch and workflow file are connected to the application in the portal (the application →
-  Deployment tokens → GitHub deploys). Renaming the workflow file or changing the branch needs a new
+  Deployment → GitHub deploys). Renaming the workflow file or changing the branch needs a new
   connection there. Repositories created before this use a `KETRICS_TOKEN` secret instead.
 - **Two jobs, on purpose.** `build` runs npm packages and cannot deploy; `deploy` has
   `id-token: write` and must never install or run this application's packages. Do not merge them, do

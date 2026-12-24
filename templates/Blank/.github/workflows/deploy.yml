@@ -1,7 +1,7 @@
 # Deploys this application to Ketrics without a stored token: GitHub signs an
 # identity for the run, and Ketrics accepts it when this repository, branch and
 # workflow file are connected to the application (portal: the application >
-# Deployment tokens > GitHub deploys).
+# Deployment > GitHub deploys).
 #
 # The two jobs are the protection, keep them apart:
 #   build   runs npm packages, and cannot deploy
