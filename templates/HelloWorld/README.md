@@ -223,22 +223,69 @@ Volume URL the frontend follows, not just export buttons.
 
 ## Deploy
 
-Install the CLI **with an explicit tag**, on Node 24 or newer:
+### From GitHub
+
+`.github/workflows/deploy.yml` deploys every push to the default branch. It needs no token:
+
+1. In the Ketrics portal, open the application > **Deployment tokens** > **GitHub deploys** and
+   connect this repository, its default branch and `deploy.yml`.
+2. In GitHub, under **Settings > Secrets and variables > Actions > Variables**, add
+   `KETRICS_TENANT_ID` and `KETRICS_APPLICATION_ID`. They are not secrets.
+
+Both are already done when the application was created with the one-click setup in the portal.
+
+The workflow installs and builds in one job and deploys from another, because npm packages run code
+during a build and must not be able to deploy. Keep it that way when you edit it. Commit
+`package-lock.json` in `backend/` and `frontend/`: the workflow runs `npm ci`, which fails without it.
+
+### From other CI systems
+
+Create a deployment token in the portal and store it as the secret variable `KETRICS_TOKEN`,
+visible **only to the deploy job**. Build in a separate job. For example, in GitLab, with the variable
+masked, protected and limited to the `production` environment:
+
+```yaml
+stages: [build, deploy]
+
+build:
+  stage: build
+  image: node:24
+  script:
+    - (cd backend && npm ci && npm run build)
+    - (cd frontend && npm ci && npm run build)
+  artifacts:
+    paths: [backend/dist, frontend/dist]
+    expire_in: 1 day
+
+deploy:
+  stage: deploy
+  image: node:24
+  environment: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    KETRICS_API_URL: https://api.ketrics.io/api/v1
+    KETRICS_TENANT_ID: <tenant id>
+    KETRICS_APPLICATION_ID: <application id>
+  script:
+    - npm install -g --ignore-scripts @ketrics/ketrics-cli@0.23.0
+    - ketrics deploy --prebuilt
+```
+
+### From your machine
+
+Copy `.env.example` to `.env`, fill it in, and use Node 24 or newer:
 
 ```bash
-node --version
-npm install -g @ketrics/ketrics-cli@latest
+npm install -g @ketrics/ketrics-cli@^0.23
 ketrics --version   # if this prints 0.1.0, upgrade Node and reinstall
 ketrics deploy --env .env
 ```
 
-Plain `npm install -g @ketrics/ketrics-cli` on older Node does not fail — npm walks back to
+Always give a version: a plain `npm install -g @ketrics/ketrics-cli` on an older Node installs
 `0.1.0`, which ships a ZIP with no `ketrics.config.json` and still **reports success**, leaving the
-app with its previous actions, roles and variables. The included workflow pins `@^0.15` (the
-`parameter` and `connection` resource kinds need 0.14.0, and deploy uploads encrypted with the
-tenant's key need 0.15.0), uses `node-version: 24`, and the repo
-root carries `.npmrc` with `engine-strict=true`. After the first deploy, confirm the app's actions,
-roles and variables actually changed.
+app with its previous actions, roles and variables. The `.npmrc` with `engine-strict=true` guards
+against that too. After the first deploy, confirm the app's actions, roles and variables changed.
 
 ## API Request Format
 

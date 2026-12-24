@@ -1,3 +1,11 @@
+# Deploys this application to Ketrics without a stored token: GitHub signs an
+# identity for the run, and Ketrics accepts it when this repository, branch and
+# workflow file are connected to the application (portal: the application >
+# Deployment tokens > GitHub deploys).
+#
+# The two jobs are the protection, keep them apart:
+#   build   runs npm packages, and cannot deploy
+#   deploy  can deploy, and runs nothing from this application's packages
 name: Deploy to Ketrics
 
 on:
@@ -8,55 +16,87 @@ on:
       - "backend/**"
       - "frontend/**"
       - "ketrics.config.json"
+      - ".github/workflows/deploy.yml"
 
 env:
   KETRICS_API_URL: https://api.ketrics.io/api/v1
   KETRICS_RUNTIME_URL: https://runtime.ketrics.io
+  # Not secrets. Settings > Secrets and variables > Actions > Variables
+  KETRICS_TENANT_ID: ${{ vars.KETRICS_TENANT_ID }}
+  KETRICS_APPLICATION_ID: ${{ vars.KETRICS_APPLICATION_ID }}
+
+# Nothing by default; each job asks for what it needs
+permissions: {}
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: prod
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
-      # Install Ketrics CLI — ALWAYS pin the range.
-      # Unpinned, npm walks back to 0.1.0 on any Node older than 24: that CLI
-      # ships a ZIP with no ketrics.config.json and still reports success, so
-      # the app silently keeps its old actions, roles and variables while CI
-      # stays green. node-version 24 + this range + .npmrc engine-strict=true
-      # are what prevent it. The parameter and connection resource kinds need
-      # 0.14.0 or newer.
-      # 0.15.0 or newer: deploy uploads are encrypted with the tenant's own KMS key.
-      - run: npm install -g @ketrics/ketrics-cli@^0.19
-      - run: ketrics --version
-
-      # Generate .env file (only KETRICS_TOKEN is a secret)
-      - name: Generate .env file
-        run: |
-          cat <<EOF > .env
-          KETRICS_API_URL=$KETRICS_API_URL
-          KETRICS_RUNTIME_URL=$KETRICS_RUNTIME_URL
-          KETRICS_TENANT_ID=${{ vars.KETRICS_TENANT_ID }}
-          KETRICS_APPLICATION_ID=${{ vars.KETRICS_APPLICATION_ID }}
-          KETRICS_TOKEN=${{ secrets.KETRICS_TOKEN }}
-          EOF
-
-      # Backend: install + build
       - run: npm ci
         working-directory: backend
       - run: npm run build
         working-directory: backend
 
-      # Frontend: install + build
       - run: npm ci
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
 
-      # Deploy
-      - run: ketrics deploy --env .env
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: |
+            backend/dist
+            frontend/dist
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    needs: build
+    # A manual run from another branch only builds
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # An exact version, with install scripts off: this job can deploy.
+      # 0.23.0 is the first CLI that signs in with GitHub's identity.
+      - run: npm install -g --ignore-scripts @ketrics/ketrics-cli@0.23.0
+
+      # Unpacked outside the repository, so the build job can only hand over
+      # the two dist folders and not replace other files here.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: ${{ runner.temp }}/dist
+      - run: |
+          mv "$RUNNER_TEMP/dist/backend/dist" backend/dist
+          mv "$RUNNER_TEMP/dist/frontend/dist" frontend/dist
+
+      - run: ketrics deploy --prebuilt

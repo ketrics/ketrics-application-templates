@@ -79,8 +79,7 @@ Every template must include a `template.json` file with metadata and placeholder
   "ignore": [
     "node_modules",
     ".git",
-    "dist",
-    "package-lock.json"
+    "dist"
   ]
 }
 ```
@@ -180,8 +179,8 @@ Before submitting, verify the manifest, the template structure and the builds:
 node scripts/validate-manifest.js
 node scripts/validate-templates.js YourTemplateName
 
-cd templates/YourTemplateName/backend && npm install && npm run build
-cd ../frontend && npm install && npm run build
+cd templates/YourTemplateName/backend && npm ci && npm run build
+cd ../frontend && npm ci && npm run build
 ```
 
 `npm run build` is esbuild, which bundles without type checking. Run `npx tsc --noEmit` in the backend as well if you want type errors surfaced.
@@ -200,9 +199,11 @@ cd ../frontend && npm install && npm run build
 - **Include mock handlers**: Always provide mock handlers in `frontend/src/mocks/handlers.ts` so the frontend works in dev mode without a backend
 - **Document your template**: Include a `README.md` explaining the template's purpose, structure, and all backend functions, and a `CLAUDE.md` with development instructions for the generated app
 - **Include test files**: Add JSON test request files in the `tests/` directory for each backend function
-- **Don't include build artifacts**: Never commit `node_modules/`, `dist/`, or `package-lock.json`
+- **Don't include build artifacts**: Never commit `node_modules/` or `dist/`
+- **Commit the lockfiles**: `backend/package-lock.json` and `frontend/package-lock.json` ship with the template, because the deploy workflow runs `npm ci`. Run `npm install` after changing a dependency
 - **Pin SDK versions**: Use exact versions for `@ketrics/sdk-backend` in devDependencies
-- **Pin the CLI in the deploy workflow**: `@^0.19` (the current minor; 0.15.0 is the minimum, for uploads encrypted with the tenant's key) with `node-version: 24` and `.npmrc` carrying `engine-strict=true`. Unpinned, npm walks back to `0.1.0` on older Node — that CLI ships a ZIP with no `ketrics.config.json` and still reports success, so the app silently keeps its old actions, roles and variables while CI stays green
+- **Keep the deploy workflow in two jobs**: `build` runs npm packages and has no credential; `deploy` is the only job with `id-token: write` and never installs the application's packages. Actions are pinned to a commit. All templates ship the same file, and `scripts/validate-templates.js` checks it
+- **Pin the exact CLI version in the deploy workflow** (0.23.0 is the minimum, for deploys without a token) with `node-version: 24` and `.npmrc` carrying `engine-strict=true`. Unpinned, npm walks back to `0.1.0` on older Node — that CLI ships a ZIP with no `ketrics.config.json` and still reports success, so the app silently keeps its old actions, roles and variables while CI stays green
 
 ## Pull Request Process
 
