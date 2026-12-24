@@ -17,6 +17,8 @@
  * - frontend/package.json exists
  * - backend/src/index.ts exists
  * - backend/src/permissions.ts exists
+ * - backend and frontend ship a package-lock.json, and template.json keeps it
+ * - the deploy workflow keeps the build away from the deploy credential
  */
 
 const fs = require('fs');
@@ -81,6 +83,42 @@ function permissionCodes(templateName, permissionsPath) {
       }
       return quoted[1];
     });
+}
+
+/**
+ * The deploy workflow's protections, checked as text to stay dependency-free:
+ * two jobs, the credential only in "deploy", no application packages there,
+ * and every action pinned to a commit.
+ */
+function validateDeployWorkflow(templateName, templateDir) {
+  const file = path.join(templateDir, '.github', 'workflows', 'deploy.yml');
+  if (!fs.existsSync(file)) {
+    fail(`${templateName}: missing .github/workflows/deploy.yml`);
+  }
+  // Without comments, so they can mention what the checks look for
+  const workflow = fs.readFileSync(file, 'utf-8').replace(/^\s*#.*\n/gm, '');
+  const check = (ok, message) => ok || fail(`${templateName}: deploy.yml ${message}`);
+
+  const [head, jobs = ''] = workflow.split(/^jobs:\n/m);
+  const parts = jobs.split(/^  (?=[\w-]+:\n)/m).filter((part) => part.trim());
+  const names = parts.map((part) => part.slice(0, part.indexOf(':')));
+  check(names.join() === 'build,deploy', `must have the jobs build and deploy, found ${names.join()}`);
+  const [build, deploy] = parts;
+
+  check(/^permissions: \{\}$/m.test(head), 'must start from "permissions: {}"');
+  // The portal's one-click setup looks for these exact lines
+  check(/^    branches: \[main\]$/m.test(head), 'must trigger on "branches: [main]"');
+  check(/^      id-token: write$/m.test(deploy), 'deploy job needs "id-token: write"');
+  check(!/id-token|secrets\.|write$/m.test(head + build), 'must not give the build job a credential or write access');
+  check(/^    needs: build$/m.test(deploy), 'deploy job must need build');
+  check(!/npm (ci|run)|npm install(?! -g --ignore-scripts @ketrics\/ketrics-cli@\d+\.\d+\.\d+$)/m.test(deploy),
+    'deploy job may only install the CLI, at an exact version with --ignore-scripts');
+  check(/ketrics deploy --prebuilt$/m.test(deploy), 'deploy job must run "ketrics deploy --prebuilt"');
+  check(parts.every((part) => /^    timeout-minutes: \d+$/m.test(part)), 'jobs need timeout-minutes');
+  for (const [, action] of workflow.matchAll(/uses: (.*)$/gm)) {
+    check(/^[\w./-]+@[0-9a-f]{40} # v\d/.test(action), `action is not pinned to a commit: ${action}`);
+  }
+  pass(`${templateName}: deploy workflow keeps the build away from the credential`);
 }
 
 function validateTemplate(templateName) {
@@ -241,6 +279,18 @@ function validateTemplate(templateName) {
     fail(`${templateName}: missing frontend/package.json`);
   }
   pass(`${templateName}: frontend/package.json exists`);
+
+  for (const half of ['backend', 'frontend']) {
+    if (!fs.existsSync(path.join(templateDir, half, 'package-lock.json'))) {
+      fail(`${templateName}: missing ${half}/package-lock.json, which the deploy workflow's npm ci needs`);
+    }
+  }
+  if (templateConfig.ignore.includes('package-lock.json')) {
+    fail(`${templateName}: template.json must not ignore package-lock.json`);
+  }
+  pass(`${templateName}: lockfiles ship with the template`);
+
+  validateDeployWorkflow(templateName, templateDir);
 
   console.log(`\n${templateName}: All validations passed.\n`);
 }

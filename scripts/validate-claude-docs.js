@@ -76,7 +76,7 @@ function validateClaudeMd(name, claudeMd) {
   }
 
   if (claudeMd.includes('ketrics-cli@latest')) {
-    fail(`${name}: CLAUDE.md pins the Ketrics CLI to @latest; pin it to a range such as @^0.15`);
+    fail(`${name}: CLAUDE.md pins the Ketrics CLI to @latest; pin it to a range such as @^0.23`);
   }
 
   pass(`${name}: CLAUDE.md has the shared block and the four team sections`);

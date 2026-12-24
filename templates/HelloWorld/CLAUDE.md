@@ -66,7 +66,7 @@ cd backend  && npm run typecheck                 # tsc --noEmit; catches typo'd 
 cd frontend && npm install && npm run dev        # Vite + mock handlers, no backend needed
 cd frontend && npm run build                     # tsc && vite build
 
-npm install -g @ketrics/ketrics-cli@^0.15        # Node >= 24; always pin the range (see deploy.yml)
+npm install -g @ketrics/ketrics-cli@^0.23        # Node >= 24; always pin the range (see deploy.yml)
 ketrics --version                                # if this prints 0.1.0, upgrade Node and reinstall
 ketrics deploy --env .env
 ```
@@ -140,7 +140,7 @@ The `ketrics-app` skill is the full Ketrics SDK and configuration reference. Ins
 project once, from the repository root:
 
 ```bash
-npx -y @ketrics/ketrics-cli@^0.15 skills --project   # choose "ketrics-app"; needs the .claude/ folder
+npx -y @ketrics/ketrics-cli@^0.23 skills --project   # choose "ketrics-app"; needs the .claude/ folder
 git add .claude/skills && git commit -m "chore: add the ketrics-app skill"
 ```
 
@@ -152,9 +152,18 @@ details. To update it later, run the same command again and commit the diff.
 
 - **What deploys.** The workflow `.github/workflows/deploy.yml` ("Deploy to Ketrics") runs on a push
   to the branch listed under `on.push.branches` when `backend/**`, `frontend/**` or
-  `ketrics.config.json` changed, and on demand from the Actions tab ("Run workflow"). It builds both
-  halves and runs `ketrics deploy` with the `KETRICS_TOKEN` repository secret. Merging the release
-  PR into the default branch is therefore a deploy. Changes to docs or `.claude/` do not deploy.
+  `ketrics.config.json` or the workflow changed, and on demand from the Actions tab ("Run
+  workflow"). Merging the release PR into the default branch is therefore a deploy. Changes to docs
+  or `.claude/` do not deploy.
+- **No token.** Ketrics accepts the identity GitHub signs for the run, because this repository,
+  branch and workflow file are connected to the application in the portal (the application →
+  Deployment tokens → GitHub deploys). Renaming the workflow file or changing the branch needs a new
+  connection there. Repositories created before this use a `KETRICS_TOKEN` secret instead.
+- **Two jobs, on purpose.** `build` runs npm packages and cannot deploy; `deploy` has
+  `id-token: write` and must never install or run this application's packages. Do not merge them, do
+  not give `build` that permission, and keep actions pinned to a commit.
+- **Commit the lockfiles** (`backend/package-lock.json`, `frontend/package-lock.json`) with every
+  dependency change. `npm ci` fails without them.
 - **Check the branch once.** `on.push.branches` must name this repository's default branch.
   Repositories created before the fix list only `main`; if your default branch is different, edit
   that line (and nothing else) in a normal PR.
@@ -168,9 +177,9 @@ details. To update it later, run the same command again and commit the diff.
   after 30 days**, so tag every release you may want to return to.
 - **Rollback** means activating an earlier deployment. In Latest mode the next push replaces it
   again, so switch to Custom first if the rollback must hold.
-- **Who changed what.** Deployments made by the workflow appear in the deployment history under
-  the user who created the deploy token, not in the Ketrics audit log. The pull requests and
-  Actions runs in this repository are the record of who changed and deployed what.
+- **Who changed what.** Deployments made by the workflow appear in the deployment history and the
+  audit log under the user who connected the repository; the audit entry also has the GitHub user
+  and the run. The pull requests in this repository are the record of who changed what.
 - **Never deploy from your machine during team work** (`ketrics deploy` asks for permission in this
   project). Let the workflow deploy the merged release.
 - After the first deploy of a new resource or variable, fill in its value or pick the resource in

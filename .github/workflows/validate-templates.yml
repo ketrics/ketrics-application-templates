@@ -6,21 +6,27 @@ on:
       - 'templates/**'
       - 'templates.json'
       - 'scripts/**'
+      - '.github/workflows/validate-templates.yml'
   push:
     branches: [main]
     paths:
       - 'templates/**'
       - 'templates.json'
       - 'scripts/**'
+      - '.github/workflows/validate-templates.yml'
+
+permissions:
+  contents: read
 
 jobs:
   validate-manifest:
     name: Validate manifest
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
 
@@ -33,13 +39,14 @@ jobs:
   validate-templates:
     name: Validate templates
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
       matrix:
         template: [HelloWorld, Blank]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
 
@@ -48,7 +55,7 @@ jobs:
 
       - name: Install backend dependencies
         working-directory: templates/${{ matrix.template }}/backend
-        run: npm install
+        run: npm ci
 
       - name: Build backend
         working-directory: templates/${{ matrix.template }}/backend
@@ -56,7 +63,7 @@ jobs:
 
       - name: Install frontend dependencies
         working-directory: templates/${{ matrix.template }}/frontend
-        run: npm install
+        run: npm ci
 
       - name: Build frontend
         working-directory: templates/${{ matrix.template }}/frontend
