@@ -75,7 +75,7 @@ npm run build  # Production build
 
 `.github/workflows/deploy.yml` deploys every push to the default branch. It needs no token:
 
-1. In the Ketrics portal, open the application > **Deployment tokens** > **GitHub deploys** and
+1. In the Ketrics portal, open the application > **Deployment** > **GitHub deploys** and
    connect this repository, its default branch and `deploy.yml`.
 2. In GitHub, under **Settings > Secrets and variables > Actions > Variables**, add
    `KETRICS_TENANT_ID` and `KETRICS_APPLICATION_ID`. They are not secrets.
