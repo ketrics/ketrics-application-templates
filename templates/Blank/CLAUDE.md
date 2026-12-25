@@ -52,7 +52,7 @@ cd backend  && npm run typecheck                 # tsc --noEmit; catches typo'd 
 cd frontend && npm install && npm run dev        # Vite + mock handlers, no backend needed
 cd frontend && npm run build                     # tsc && vite build
 
-npm install -g @ketrics/ketrics-cli@^0.23        # Node >= 24; always pin the range (see deploy.yml)
+npm install -g @ketrics/ketrics-cli@^0.24        # Node >= 24; always pin the range (see deploy.yml)
 ketrics --version                                # if this prints 0.1.0, upgrade Node and reinstall
 ketrics deploy --env .env
 ```
@@ -126,7 +126,7 @@ The `ketrics-app` skill is the full Ketrics SDK and configuration reference. Ins
 project once, from the repository root:
 
 ```bash
-npx -y @ketrics/ketrics-cli@^0.23 skills --project   # choose "ketrics-app"; needs the .claude/ folder
+npx -y @ketrics/ketrics-cli@^0.24 skills --project   # choose "ketrics-app"; needs the .claude/ folder
 git add .claude/skills && git commit -m "chore: add the ketrics-app skill"
 ```
 

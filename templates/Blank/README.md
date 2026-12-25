@@ -116,7 +116,7 @@ deploy:
     KETRICS_TENANT_ID: <tenant id>
     KETRICS_APPLICATION_ID: <application id>
   script:
-    - npm install -g --ignore-scripts @ketrics/ketrics-cli@0.23.0
+    - npm install -g --ignore-scripts @ketrics/ketrics-cli@0.24.0
     - ketrics deploy --prebuilt
 ```
 
@@ -125,7 +125,7 @@ deploy:
 Copy `.env.example` to `.env`, fill it in, and use Node 24 or newer:
 
 ```bash
-npm install -g @ketrics/ketrics-cli@^0.23
+npm install -g @ketrics/ketrics-cli@^0.24
 ketrics --version   # if this prints 0.1.0, upgrade Node and reinstall
 ketrics deploy --env .env
 ```
