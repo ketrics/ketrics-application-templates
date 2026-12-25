@@ -87,7 +87,7 @@ jobs:
 
       # An exact version, with install scripts off: this job can deploy.
       # 0.23.0 is the first CLI that signs in with GitHub's identity.
-      - run: npm install -g --ignore-scripts @ketrics/ketrics-cli@0.23.0
+      - run: npm install -g --ignore-scripts @ketrics/ketrics-cli@0.24.0
 
       # Unpacked outside the repository, so the build job can only hand over
       # the two dist folders and not replace other files here.
