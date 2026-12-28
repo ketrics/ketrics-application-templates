@@ -69,7 +69,7 @@ const appSettingsParameterCode = (): string => requireEnv("APP_SETTINGS_PARAMETE
 /**
  * Content-Disposition value that forces a browser download.
  *
- * App frontends run in an iframe under a strict `frame-src https://cdn.ketrics.io`
+ * App frontends run in an iframe under a strict `frame-src https://cdn.ketrics.ai`
  * CSP, and presigned Volume URLs point at the S3 bucket host, which is not in
  * that allowlist. Without `Content-Disposition: attachment` the browser tries to
  * render the file by navigating the iframe to S3, the CSP blocks the navigation,

@@ -90,7 +90,7 @@ const listFiles = async (payload: { prefix?: string }) => {
  * Generate a temporary download URL for a file.
  *
  * ALWAYS pass responseContentDisposition. The frontend runs in an iframe under
- * a strict `frame-src https://cdn.ketrics.io` CSP and presigned URLs point at
+ * a strict `frame-src https://cdn.ketrics.ai` CSP and presigned URLs point at
  * the S3 host, so without a forced attachment the browser tries to navigate the
  * iframe to S3, the CSP blocks it, and the download silently fails.
  */

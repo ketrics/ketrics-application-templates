@@ -154,7 +154,7 @@ Rules to respect when authoring a template config:
 - **Credentials go in a `secret`, never in a `parameter`.** Parameter values are stored in plaintext and readable by anyone holding `parameter:DescribeParameter` for a matching pattern.
 - **Declare only what the template actually uses.** Every declared variable — from `environment` or from a resource binding — is created empty on deploy and becomes mandatory: tenants cannot delete or rename it while the config declares it. An unused declaration is a permanent empty row in someone else's portal.
 - **Never hardcode resource codes in handler source**; read them from `ketrics.environment["VAR_NAME"]` through an accessor in `helpers.ts`, and never fall back to a literal default.
-- **Always pass `responseContentDisposition`** to `volume.generateDownloadUrl(...)`. The frontend iframe runs under `frame-src https://cdn.ketrics.io`, so a presigned S3 URL without a forced attachment is blocked by the CSP and fails silently.
+- **Always pass `responseContentDisposition`** to `volume.generateDownloadUrl(...)`. The frontend iframe runs under `frame-src https://cdn.ketrics.ai`, so a presigned S3 URL without a forced attachment is blocked by the CSP and fails silently.
 
 ### 4. Update `templates.json`
 
