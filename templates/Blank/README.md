@@ -112,7 +112,7 @@ deploy:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   variables:
-    KETRICS_API_URL: https://api.ketrics.io/api/v1
+    KETRICS_API_URL: https://api.ketrics.ai/api/v1
     KETRICS_TENANT_ID: <tenant id>
     KETRICS_APPLICATION_ID: <application id>
   script:

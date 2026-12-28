@@ -49,7 +49,7 @@ frontend/src/
   `secret`, `parameter`, `connection` — and read the bound variable through an accessor in
   `helpers.ts`. Never fall back to a literal default.
 - **Always pass `responseContentDisposition: attachmentDisposition(filename)`** to
-  `generateDownloadUrl`. The frontend iframe runs under `frame-src https://cdn.ketrics.io`;
+  `generateDownloadUrl`. The frontend iframe runs under `frame-src https://cdn.ketrics.ai`;
   a presigned S3 URL without a forced attachment is blocked by the CSP and fails silently.
 - **Credentials go in a `secret`, never in a `parameter`.** Parameter values are stored in
   plaintext and are readable by anyone holding `parameter:DescribeParameter` for a matching

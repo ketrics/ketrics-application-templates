@@ -216,7 +216,7 @@ clean. Log counts, IDs, keys and statuses; never secrets, tokens or PII.
 
 Every `generateDownloadUrl` call in this template passes
 `responseContentDisposition: attachmentDisposition(filename)`. The app frontend runs in an iframe
-under a strict `frame-src https://cdn.ketrics.io` CSP, and presigned Volume URLs point at the S3
+under a strict `frame-src https://cdn.ketrics.ai` CSP, and presigned Volume URLs point at the S3
 bucket host. Without a forced attachment the browser tries to render the file by navigating the
 iframe to S3, the CSP blocks the navigation, and the download fails silently. This applies to every
 Volume URL the frontend follows, not just export buttons.
@@ -264,7 +264,7 @@ deploy:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   variables:
-    KETRICS_API_URL: https://api.ketrics.io/api/v1
+    KETRICS_API_URL: https://api.ketrics.ai/api/v1
     KETRICS_TENANT_ID: <tenant id>
     KETRICS_APPLICATION_ID: <application id>
   script:
